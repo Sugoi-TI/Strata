@@ -1,0 +1,39 @@
+name: ncx HIP compile
+on:
+  push:
+    branches: [ci-ncx-hip]
+permissions:
+  contents: read
+jobs:
+  build:
+    name: ${{ matrix.tree.name }} ${{ matrix.arch }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    container: rocm/dev-ubuntu-24.04:7.2.4-complete
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [gfx1030, gfx1100, gfx1201]
+        tree:
+          - name: main
+            ref: 715c2c3b1d19d4b87b1a930e20a3286d25765d11
+          - name: topk-par
+            ref: 5a8d763d1ac260d8b034912ee4a120d61d9ad099
+    steps:
+      - name: Tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates cmake ninja-build
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.tree.ref }}
+          persist-credentials: false
+      - name: Configure
+        run: |
+          cmake -G Ninja -S engine/src/nemochonk/hip -B build -DCMAKE_BUILD_TYPE=Release -DNC_HIP_ARCH=${{ matrix.arch }} \
+            -DCMAKE_C_COMPILER=/opt/rocm/llvm/bin/clang -DCMAKE_CXX_COMPILER=/opt/rocm/llvm/bin/clang++ \
+            -DCMAKE_HIP_COMPILER=/opt/rocm/llvm/bin/clang++ -DCMAKE_HIP_COMPILER_ROCM_ROOT=/opt/rocm -DCMAKE_PREFIX_PATH=/opt/rocm
+      - name: Build ncx
+        run: cmake --build build --target ncx -j "$(nproc)"
+      - name: Result
+        run: ls -l build/strata-nemochonk
