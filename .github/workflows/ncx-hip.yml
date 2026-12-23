@@ -15,10 +15,8 @@ jobs:
       matrix:
         arch: [gfx1030, gfx1100, gfx1201]
         tree:
-          - name: main
-            ref: 715c2c3b1d19d4b87b1a930e20a3286d25765d11
-          - name: topk-par
-            ref: 5a8d763d1ac260d8b034912ee4a120d61d9ad099
+          - name: peer-sum
+            ref: 3b0e98146d88f6f242c81a1958a828db8d2d135d
     steps:
       - name: Tools
         run: |
